@@ -1,0 +1,64 @@
+# Belay configuration. Copy to .belay.toml in your project root.
+# Every value shown is the default; delete anything you don't override.
+
+# The lead agent is whatever your editor already launches via ACP.
+# Belay does not launch it differently; it wraps it. This key is informational
+# (used for cross-vendor eye selection and logging).
+lead = "claude-code"
+
+# ── Eyes ────────────────────────────────────────────────────────────────────
+# Each eye watches through one lens. Prefer a DIFFERENT model family than the
+# lead: a watcher with different blind spots than the worker is the whole point.
+
+[[eyes]]
+lens = "security"
+model = "gemini-flash"      # cross-vendor: Gemini watches Claude
+tier = "fast"               # fast = direct API, in-flight; deep = ACP agent, at turn end
+
+[[eyes]]
+lens = "data-integrity"
+model = "gpt-mini"
+tier = "fast"
+
+[[eyes]]
+lens = "architecture"
+model = "claude-haiku"
+tier = "deep"               # full repo context, reviews complete turns only
+
+# ── Pacing ──────────────────────────────────────────────────────────────────
+# How Belay avoids nagging. First intervention per turn is always immediate;
+# these govern everything after it.
+[pacing]
+cooldown_seconds = 20       # min time between interventions
+min_new_lines = 15          # AND min new agent output between interventions
+max_interventions_per_turn = 5
+exit_review_rounds = 2      # max revise-recheck loops at turn boundary
+
+# ── Severity → rung ─────────────────────────────────────────────────────────
+[severity]
+info = "annotate"           # rung 1: a note, never interrupts
+warning = "exit_review"     # rung 2: fixed at turn boundary, invisibly
+critical = "cancel"         # rung 3: eligible for mid-turn cancel (still paced)
+
+# ── Policy gate (rule-driven, works even with no eyes) ──────────────────────
+[policy]
+escalate = [                # force human approval even if editor auto-approves
+  "shell:rm *",
+  "shell:git push*",
+  "edit:**/migrations/**",
+  "edit:**/.github/workflows/**",
+]
+deny = [                    # auto-reject with a reason the agent reads
+  "edit:**/*.env",
+  "shell:curl * | sh",
+]
+escalate_on_open_critical = true
+
+# ── Budget ──────────────────────────────────────────────────────────────────
+[budget]
+max_eye_cost_usd_per_turn = 0.10   # eyes stand down when exhausted; turn continues
+
+# ── Reporting ───────────────────────────────────────────────────────────────
+[report]
+summary = true              # one summary chunk per turn (silent when clean)
+log_path = ".belay/sessions"   # JSONL: every finding, intervention, outcome

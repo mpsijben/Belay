@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.log
+.belay/
+.belay.toml
+.DS_Store
+coverage/
+*.tsbuildinfo
