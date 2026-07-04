@@ -1,0 +1,16 @@
+name = "data-integrity"
+
+focus = """
+Data loss or corruption paths: destructive writes without backup or transaction,
+missing rollback on partial failure, race conditions on shared state, records or
+tokens without expiry/cleanup, schema changes that drop or truncate data, off-by-one
+or boundary errors in data processing, and silently swallowed errors that leave
+state inconsistent.
+"""
+
+severity_filter = """
+Report a finding ONLY if a concrete sequence of events corrupts or loses data.
+"Could be more robust" is NOT a finding. Data loss that happens on a normal code
+path is critical; loss requiring an unusual-but-realistic failure is a warning.
+If no such path exists, respond exactly: NONE.
+"""

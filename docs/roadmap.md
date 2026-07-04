@@ -23,9 +23,13 @@ foundation for M1.
 **Acceptance:** A recorded Zed↔Claude-Code session replayed through Belay is byte-equivalent
 in agent behavior to the direct session. This is the transparency guarantee, tested.
 
-## M1 — Exit review with one eye (next)
+## M1 — Exit review with one eye ✅ (v0.2.0)
 
 **Goal:** The first real supervision - a single deep eye reviewing complete turns.
+
+**Status: implemented.** The acceptance scenario runs in CI twice: in-process
+(`test/integration/supervisor.test.ts`) and over real subprocesses through the CLI with a
+scripted lead agent and a scripted deep-eye agent (`test/integration/cli-e2e.test.ts`).
 
 - One configurable deep eye (ACP agent session Belay owns) with one lens.
 - Hold point on the `session/prompt` response; review; revise-loop with rounds cap; release.
@@ -36,9 +40,14 @@ in agent behavior to the direct session. This is the transparency guarantee, tes
 turn contains the fix, while a clean task passes through with only a "0 findings" summary and
 no added revision.
 
-## M2 — Fast eyes and the ladder
+## M2 — Fast eyes and the ladder ✅ (v0.2.0)
 
 **Goal:** In-flight supervision with proper pacing.
+
+**Status: implemented.** The worked-example acceptance scenario (first finding immediate,
+batching under cooldown, duplicate suppression) plus rung 3 with graceful degrade are
+verified with scripted eye sequences in `test/integration/supervisor.test.ts`. Fast eyes
+call vendor APIs directly (Anthropic / OpenAI / Google) with per-turn cost accounting.
 
 - Fast eyes (direct API, cross-vendor) triggered on edit tool-calls and plan events.
 - The pacer (ported from Lion, with its tests): batching, cooldown, min-progress, dedup.

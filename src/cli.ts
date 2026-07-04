@@ -8,14 +8,18 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { ConfigError, findConfigFile, loadConfig } from './config.js';
 import { spawnAgent } from './proxy/child.js';
 import { ProxyCore } from './proxy/passthrough.js';
 import { JsonlWriter, traceRecord } from './report/log.js';
+import { Supervisor } from './supervisor.js';
 
 export interface CliOptions {
   kind: 'run';
   trace?: string;
+  config?: string;
   agentCommand: string;
   agentArgs: string[];
 }
@@ -38,9 +42,12 @@ export type ParsedCli = CliOptions | CliHelp | CliVersion | CliError;
 export const USAGE = `Usage: belay [options] -- <agent command> [agent args...]
 
 Belay wraps an ACP agent: point your editor at this command instead of the
-agent, and Belay proxies the wire transparently.
+agent. With no .belay.toml (or no eyes configured) Belay is a transparent
+proxy; with eyes configured it supervises the agent's work in-flight and at
+turn boundaries.
 
 Options:
+  --config <file>  Read supervision config from <file> (default: ./.belay.toml)
   --trace <file>   Append a JSONL record of every wire message to <file>
   --version        Print version and exit
   --help           Show this help
@@ -52,6 +59,7 @@ Example (Zed settings, agent command):
 /** Pure argv parser (no side effects) so it can be unit-tested directly. */
 export function parseCliArgs(argv: string[]): ParsedCli {
   let trace: string | undefined;
+  let config: string | undefined;
   let i = 0;
   while (i < argv.length) {
     const arg = argv[i]!;
@@ -63,18 +71,20 @@ export function parseCliArgs(argv: string[]): ParsedCli {
       return {
         kind: 'run',
         ...(trace !== undefined ? { trace } : {}),
+        ...(config !== undefined ? { config } : {}),
         agentCommand: command[0]!,
         agentArgs: command.slice(1),
       };
     }
     if (arg === '--help' || arg === '-h') return { kind: 'help' };
     if (arg === '--version' || arg === '-V') return { kind: 'version' };
-    if (arg === '--trace') {
+    if (arg === '--trace' || arg === '--config') {
       const value = argv[i + 1];
       if (value === undefined || value === '--') {
-        return { kind: 'error', message: '--trace requires a file path' };
+        return { kind: 'error', message: `${arg} requires a file path` };
       }
-      trace = value;
+      if (arg === '--trace') trace = value;
+      else config = value;
       i += 2;
       continue;
     }
@@ -107,6 +117,16 @@ export function main(argv: string[] = process.argv.slice(2)): void {
     return;
   }
 
+  let config;
+  try {
+    config = loadConfig(parsed.config ?? findConfigFile());
+  } catch (err) {
+    const message = err instanceof ConfigError ? err.message : `could not read config: ${(err as Error).message}`;
+    process.stderr.write(`belay: ${message}\n`);
+    process.exitCode = 2;
+    return;
+  }
+
   const agent = spawnAgent(parsed.agentCommand, parsed.agentArgs);
   const proxy = new ProxyCore({
     clientIn: process.stdin,
@@ -118,6 +138,25 @@ export function main(argv: string[] = process.argv.slice(2)): void {
   const trace = parsed.trace !== undefined ? new JsonlWriter(parsed.trace) : undefined;
   if (trace) {
     proxy.tap.on('message', (event) => trace.write(traceRecord(event)));
+  }
+
+  // Supervision only spins up when eyes are configured; otherwise Belay is
+  // the byte-transparent glass pipe of M0.
+  let supervisor: Supervisor | undefined;
+  let sessionLog: JsonlWriter | undefined;
+  if (config.eyes.length > 0) {
+    try {
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      sessionLog = new JsonlWriter(join(config.report.logPath, `session-${stamp}.jsonl`));
+      supervisor = new Supervisor({ proxy, config, log: sessionLog, projectDir: process.cwd() });
+      if (!supervisor.active) {
+        process.stderr.write('belay: all configured eyes are disabled; running as a transparent proxy\n');
+      }
+    } catch (err) {
+      process.stderr.write(`belay: ${(err as Error).message}\n`);
+      agent.kill('SIGTERM');
+      process.exit(2);
+    }
   }
 
   // The editor hanging up is the normal shutdown path: EOF flows through to
@@ -144,6 +183,8 @@ export function main(argv: string[] = process.argv.slice(2)): void {
   void agent.exited.then(async (exit) => {
     // Never wedge: flush any held responses, then answer every request the
     // agent left dangling with a proper JSON-RPC error instead of silence.
+    supervisor?.dispose();
+    proxy.abortBelayRequests('agent process exited');
     proxy.releaseAllHolds();
     if (!clientGone) {
       const reason = exit.error
@@ -157,6 +198,7 @@ export function main(argv: string[] = process.argv.slice(2)): void {
       }
     }
     if (trace) await trace.close().catch(() => undefined);
+    if (sessionLog) await sessionLog.close().catch(() => undefined);
     process.exit(exit.error ? 127 : (exit.code ?? 1));
   });
 }

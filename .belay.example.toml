@@ -1,8 +1,6 @@
 # Belay configuration. Copy to .belay.toml in your project root.
 # Every value shown is the default; delete anything you don't override.
-#
-# NOTE: at M0 (the current release) Belay is a transparent proxy and does not
-# read this file yet. It takes effect from M1 (eyes + exit review) onward.
+# With no config file (or no eyes), Belay runs as a transparent proxy.
 
 # The lead agent is whatever your editor already launches via ACP.
 # Belay does not launch it differently; it wraps it. This key is informational
@@ -12,6 +10,11 @@ lead = "claude-code"
 # ── Eyes ────────────────────────────────────────────────────────────────────
 # Each eye watches through one lens. Prefer a DIFFERENT model family than the
 # lead: a watcher with different blind spots than the worker is the whole point.
+
+# Fast eyes call the vendor APIs directly and need an API key in the
+# environment: ANTHROPIC_API_KEY, OPENAI_API_KEY, or GEMINI_API_KEY.
+# Model aliases: "claude-haiku", "gemini-flash", "gpt-mini" — or any concrete
+# model id starting with claude/gemini/gpt.
 
 [[eyes]]
 lens = "security"
@@ -25,8 +28,9 @@ tier = "fast"
 
 [[eyes]]
 lens = "architecture"
-model = "claude-haiku"
+model = "claude-haiku"      # informational for deep eyes; the command decides the agent
 tier = "deep"               # full repo context, reviews complete turns only
+command = ["claude-code-acp"]  # the ACP agent Belay spawns as its reviewer (required for deep)
 
 # ── Pacing ──────────────────────────────────────────────────────────────────
 # How Belay avoids nagging. First intervention per turn is always immediate;
@@ -65,3 +69,16 @@ max_eye_cost_usd_per_turn = 0.10   # eyes stand down when exhausted; turn contin
 [report]
 summary = true              # one summary chunk per turn (silent when clean)
 log_path = ".belay/sessions"   # JSONL: every finding, intervention, outcome
+
+# ── Triggers ────────────────────────────────────────────────────────────────
+[triggers]
+output_review_chars = 2000  # fallback: review streamed prose every N chars
+                            # (0 disables; edits and plans reset the counter)
+
+# ── Timeouts (seconds) ──────────────────────────────────────────────────────
+# Every deadline fails open: a slow eye is skipped, a held turn auto-releases.
+[timeouts]
+fast_eye_seconds = 20
+deep_eye_seconds = 120
+exit_review_seconds = 300   # overall ceiling per exit review (all rounds)
+cancel_seconds = 10         # wait for a cancelled turn before degrading to exit review

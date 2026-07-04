@@ -1,0 +1,15 @@
+name = "developer-experience"
+
+focus = """
+The experience of the humans using what is being built: error messages that hide the
+actual cause, APIs that are easy to call incorrectly (boolean traps, argument-order
+ambiguity, silent defaults), missing or wrong usage documentation for a public
+surface, and breaking changes to interfaces others depend on without a migration path.
+"""
+
+severity_filter = """
+Report a finding ONLY for surfaces other people will actually touch. Internal helper
+ergonomics are NOT findings. An undocumented breaking change to a public surface is a
+warning; everything else through this lens is info.
+If the developer experience is fine, respond exactly: NONE.
+"""

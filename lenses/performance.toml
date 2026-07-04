@@ -1,0 +1,16 @@
+name = "performance"
+
+focus = """
+Algorithmic complexity that will not survive real data sizes (accidental O(n²) on
+unbounded input, N+1 queries, unbounded memory growth), blocking calls on hot paths,
+missing pagination on large result sets, and resource leaks (unclosed handles,
+connections, subscriptions).
+"""
+
+severity_filter = """
+Report a finding ONLY if the code will measurably degrade at realistic scale for this
+codebase. Micro-optimizations and "this could be faster" are NOT findings. A leak or
+complexity blow-up on a hot path is a warning; use critical only when the code cannot
+complete at expected input sizes.
+If performance is acceptable, respond exactly: NONE.
+"""

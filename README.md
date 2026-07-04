@@ -93,15 +93,30 @@ agent after `--`:
 ```sh
 # instead of:  claude-code-acp
 belay -- claude-code-acp
-
-# with a JSONL trace of every wire message:
-belay --trace .belay/trace.jsonl -- claude-code-acp
 ```
 
-From a checkout: `npm install && npm run build`, then `node dist/cli.js -- <agent>` (or
-`npx tsx src/cli.ts -- <agent>` straight from source). See
-[docs/development.md](docs/development.md) for the CLI reference, trace format, and test
-suite.
+With no config, Belay is a provably transparent proxy. To open eyes, copy
+[.belay.example.toml](.belay.example.toml) to `.belay.toml` in your project, pick your
+lenses and models, and export the API key(s) for the fast-eye vendors you chose
+(`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`):
+
+```toml
+[[eyes]]
+lens = "security"
+model = "gemini-flash"      # cross-vendor: Gemini watches Claude
+tier = "fast"
+
+[[eyes]]
+lens = "architecture"
+model = "claude-haiku"
+tier = "deep"               # a full ACP agent session with repo access
+command = ["claude-code-acp"]
+```
+
+Every finding, intervention, and outcome lands in a JSONL session log under
+`.belay/sessions/`. From a checkout: `npm install && npm run build`, then
+`node dist/cli.js -- <agent>`. See [docs/development.md](docs/development.md) for the CLI
+reference, config keys, log formats, and test suite.
 
 ## Documentation
 
@@ -118,13 +133,25 @@ suite.
 
 ## Status
 
-**M0 "the glass pipe" is implemented** (v0.1.0): `belay -- <agent>` is a byte-transparent
-ACP proxy with a tap bus, a `--trace` JSONL session log, correct child lifecycle (stderr
-drained, crashes surfaced to the editor as JSON-RPC errors), and tested hold points as the
-foundation for M1's exit review. Transparency is proven by a conformance suite that replays
-a recorded editor↔agent session through the proxy and asserts byte equivalence — see
-[docs/roadmap.md](docs/roadmap.md) for the acceptance criteria and what comes next (M1:
-exit review with one eye). No supervision is active yet; eyes open at M1.
+**Milestones M0–M2 are implemented** (v0.2.0). Working today:
+
+- **M0 — the glass pipe**: byte-transparent proxying, tap bus, `--trace`, correct child
+  lifecycle, crashes surfaced as JSON-RPC errors. Proven by a conformance suite that
+  replays a recorded editor↔agent session and asserts byte equivalence.
+- **M1 — exit review**: deep eyes (ACP agent sessions Belay owns, read-only, with repo
+  access) review each completed turn behind a hold point; a revise-recheck loop with a
+  rounds cap corrects the agent before the editor sees anything; one summary line per
+  turn; a JSONL session log of every finding, intervention, and outcome.
+- **M2 — fast eyes and the ladder**: cross-vendor fast eyes (direct Anthropic / OpenAI /
+  Google API calls) triggered on plans, completed edits, and an output budget; the Lion
+  intervention pacer (first finding immediate, then cooldown + minimum progress, batching,
+  dedup); rungs 1–3 with severity routing, a per-turn intervention and cost budget, and
+  silent degrade of mid-turn cancel to exit review when an agent doesn't honor it.
+
+Every milestone's acceptance criteria run in CI against scripted agents — no tokens
+burned, fully deterministic. Next up is **M3: the policy gate** on
+`session/request_permission` (the `[policy]` config section is parsed and validated today,
+but not yet enforced). See [docs/roadmap.md](docs/roadmap.md).
 
 ## License
 

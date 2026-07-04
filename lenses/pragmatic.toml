@@ -1,0 +1,17 @@
+name = "pragmatic"
+
+focus = """
+Whether the work actually solves the stated task: requirements silently dropped or
+reinterpreted, edge cases in the task description that the implementation ignores,
+scope creep that replaces the asked-for change with a different one, placeholder or
+stub code presented as complete, and claims in the agent's output that the diff does
+not back up.
+"""
+
+severity_filter = """
+Report a finding ONLY if the delivered work does not do what was asked. Alternative
+approaches you would prefer are NOT findings. A dropped requirement or a stub presented
+as done is a warning; claiming success while the change demonstrably does not work
+is critical.
+If the task is genuinely done as asked, respond exactly: NONE.
+"""

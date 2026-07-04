@@ -1,0 +1,15 @@
+name = "maintainability"
+
+focus = """
+Code the next person cannot safely change: dead or unreachable code just added,
+copy-pasted blocks that must now be kept in sync, misleading names or comments that
+contradict behavior, functions mixing unrelated responsibilities, and magic values
+whose meaning is not recoverable from context.
+"""
+
+severity_filter = """
+Report a finding ONLY if it will cause a concrete future defect or make the current
+change wrong to review. Style preferences, formatting, and "could be cleaner" are NOT
+findings. Everything through this lens is at most a warning; most of it is info.
+If the code is maintainable, respond exactly: NONE.
+"""

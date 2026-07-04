@@ -1,0 +1,16 @@
+name = "architecture"
+
+focus = """
+Structural decisions that will be expensive to reverse: a wrong layering or dependency
+direction, duplicating a mechanism that already exists in the codebase, breaking an
+established pattern the rest of the code follows, tight coupling that blocks the stated
+goal of the change, and interfaces that leak implementation details callers will bind to.
+"""
+
+severity_filter = """
+Report a finding ONLY if the structural problem affects code beyond the current change
+and would require rework to fix later. Taste, naming, and file organization are NOT
+findings. Wrong-direction decisions that cascade are warnings; use critical only when
+the approach cannot meet the stated requirement at all.
+If the structure is sound, respond exactly: NONE.
+"""

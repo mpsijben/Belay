@@ -1,0 +1,15 @@
+name = "cost"
+
+focus = """
+Changes with a direct money cost at runtime: unbounded API or LLM calls (loops without
+caps, retries without backoff limits), missing caching on repeated expensive calls,
+oversized payloads or models where a cheaper one demonstrably suffices, and cloud
+resources created without limits or cleanup.
+"""
+
+severity_filter = """
+Report a finding ONLY if the cost is unbounded or grows with input the caller does not
+control. A fixed, small, known cost is NOT a finding. Unbounded spend on a normal code
+path is critical; bounded-but-surprising spend is a warning.
+If costs are bounded and reasonable, respond exactly: NONE.
+"""

@@ -130,39 +130,41 @@ the agent receives). The editor's native permission UI renders all of it; Belay 
 
 ## 3. Repository layout
 
-Files marked ✅ exist as of M0; the rest arrives with the milestone noted.
+Files marked ✅ exist as of M2 (v0.2.0); the rest arrives with the milestone noted.
 
 ```
 belay/
   src/
     proxy/
       wire.ts            # ✅ stdio framing, JSON-RPC codec
-      passthrough.ts     # ✅ bidirectional forwarding + tap bus + hold points
+      passthrough.ts     # ✅ forwarding + tap bus + hold points + Belay-originated traffic
       child.ts           # ✅ agent process lifecycle (spawn, pumps, kill-on-exit)
     session/
-      model.ts           # M1: turn/session state fold over tap events
-      acp-events.ts      # M1: typed views over ACP notifications
+      model.ts           # ✅ turn/session state fold over tap events
+      acp-events.ts      # ✅ typed views over ACP notifications
     eyes/
-      scheduler.ts       # M2: event-based check triggers
-      lens.ts            # M1: lens type + registry
+      scheduler.ts       # ✅ event-based check triggers (plan / edit / output budget)
+      lens.ts            # ✅ lens loading + eye prompt assembly
       providers/
-        api.ts           # M2: direct API eye (anthropic / openai / google)
-        acp.ts           # M1: ACP-agent eye (deep, turn-boundary)
-      dedup.ts           # M2: finding keys, non-actionable filter
+        api.ts           # ✅ direct API eye (anthropic / openai / google, raw fetch)
+        acp.ts           # ✅ ACP-agent eye (deep, turn-boundary, read-only client)
+      dedup.ts           # ✅ finding parsing, keys, non-actionable filter
     intervene/
-      pacer.ts           # M2: cooldown + min-progress batcher (Lion port)
-      ladder.ts          # M2: annotate / exit-review / cancel-correct decisions
-      mechanics.ts       # M1-M2: the ACP choreography for each rung
+      pacer.ts           # ✅ cooldown + min-progress batcher (Lion port)
+      ladder.ts          # ✅ severity → rung routing with cancel degrade
+      mechanics.ts       # ✅ the exact ACP messages Belay originates per rung
     policy/
       gate.ts            # M3: permission interception rules
     report/
-      log.ts             # ✅ JSONL writer (backs --trace at M0)
-      summary.ts         # M1: per-turn summary chunk
-    config.ts            # M1: .belay.toml loading + validation
-    cli.ts               # ✅ `belay [--trace <file>] -- <agent command>`
-  lenses/                # M1: built-in lens definitions (data files, not code)
+      log.ts             # ✅ JSONL writer (--trace + the session log)
+      summary.ts         # ✅ per-turn summary line
+    supervisor.ts        # ✅ orchestration: taps → eyes → pacer → ladder → report
+    config.ts            # ✅ .belay.toml loading + validation
+    cli.ts               # ✅ `belay [--config <f>] [--trace <f>] -- <agent command>`
+  lenses/                # ✅ nine built-in lens definitions (data files, not code)
   test/
     conformance/         # ✅ replay recorded ACP sessions (fixture + scripted agent)
+    integration/         # ✅ M1/M2 acceptance: supervisor + full-process CLI runs
     unit/                # ✅ one test file per implemented module
   docs/
 ```

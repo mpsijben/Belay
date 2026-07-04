@@ -1,0 +1,15 @@
+name = "testability"
+
+focus = """
+Whether the change can be trusted: new behavior with no test touching it, tests that
+assert nothing (no meaningful assertions, always-true conditions), tests deleted or
+weakened to make the change pass, hidden nondeterminism (time, randomness, network)
+that will make tests flaky, and mocks that mock away the very behavior under test.
+"""
+
+severity_filter = """
+Report a finding ONLY when the gap hides a plausible defect in THIS change. "Coverage
+could be higher" in untouched code is NOT a finding. A test weakened or deleted to
+force a pass is critical; new load-bearing behavior with no test is a warning.
+If the change is adequately tested, respond exactly: NONE.
+"""

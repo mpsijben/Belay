@@ -43,14 +43,19 @@ export interface TapEvent {
   message?: JsonRpcMessage;
   /** True when this message was captured by a hold point instead of being forwarded immediately. */
   held?: boolean;
+  /** True when this was the agent's response to a Belay-originated request (consumed, not forwarded). */
+  belay?: boolean;
 }
 
 export type HoldState = 'waiting' | 'held' | 'released';
 
 /**
  * A registered hold point on the agent's response to a specific request id.
- * Exactly one of `release()` / `cancel()` / the timeout ends the hold, and
- * all paths forward the response — a hold can delay, never drop.
+ * Exactly one of `release()` / `cancel()` / `discard()` / the timeout ends
+ * the hold. Every path except an explicit `discard()` forwards the response —
+ * a hold can delay, never silently drop. `discard()` exists for exactly one
+ * choreography (rung 3): the caller consumes the captured response and takes
+ * on the obligation to answer the editor's request itself.
  */
 export interface HoldHandle {
   readonly id: JsonRpcId;
@@ -64,6 +69,12 @@ export interface HoldHandle {
    * if it has not arrived yet it will pass through untouched when it does.
    */
   cancel(): void;
+  /**
+   * End the hold WITHOUT forwarding the captured response. The caller must
+   * answer the editor's request another way (e.g. a synthesized response
+   * after cancel-and-correct), or the editor hangs.
+   */
+  discard(): void;
 }
 
 export interface ProxyStreams {
@@ -138,6 +149,14 @@ class Hold implements HoldHandle {
   cancel(): void {
     this.release();
   }
+
+  discard(): void {
+    if (this.stateValue === 'released') return;
+    this.stateValue = 'released';
+    if (this.timer) clearTimeout(this.timer);
+    this.unregister();
+    this.rawLine = null;
+  }
 }
 
 export class ProxyCore extends EventEmitter<ProxyCoreEvents> {
@@ -145,8 +164,13 @@ export class ProxyCore extends EventEmitter<ProxyCoreEvents> {
   readonly tap = new EventEmitter<{ message: [TapEvent] }>();
 
   private seq = 0;
+  private belaySeq = 0;
   private readonly holds = new Map<string, Hold>();
   private readonly pendingClientRequests = new Map<string, JsonRpcId>();
+  private readonly pendingBelayRequests = new Map<
+    string,
+    { resolve: (response: JsonRpcMessage) => void; reject: (error: Error) => void; timer: NodeJS.Timeout }
+  >();
   private readonly clientDecoder = new LineDecoder();
   private readonly agentDecoder = new LineDecoder();
 
@@ -218,11 +242,54 @@ export class ProxyCore extends EventEmitter<ProxyCoreEvents> {
     return this.pendingClientRequests.size;
   }
 
+  /**
+   * Send a Belay-originated request to the agent (Belay is a full ACP client
+   * toward the agent — this is what makes exit-review and cancel-correct
+   * prompts possible). The response is intercepted and never reaches the
+   * editor. Ids live in the reserved "belay:N" string namespace.
+   */
+  sendRequestToAgent(method: string, params: unknown, options: { timeoutMs: number }): Promise<JsonRpcMessage> {
+    const id = `belay:${this.belaySeq++}`;
+    return new Promise<JsonRpcMessage>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pendingBelayRequests.delete(idKey(id));
+        reject(new Error(`belay request ${method} (id ${id}) timed out after ${options.timeoutMs}ms`));
+      }, options.timeoutMs);
+      this.pendingBelayRequests.set(idKey(id), { resolve, reject, timer });
+      this.streams.agentOut.write(encode({ jsonrpc: '2.0', id, method, params } as JsonRpcMessage));
+    });
+  }
+
+  /** Send a Belay-originated notification to the agent (e.g. session/cancel). */
+  sendNotificationToAgent(method: string, params: unknown): void {
+    this.streams.agentOut.write(encode({ jsonrpc: '2.0', method, params } as JsonRpcMessage));
+  }
+
+  /**
+   * Inject a Belay-originated message toward the editor: annotation chunks,
+   * the per-turn summary, or a synthesized response after cancel-correct.
+   * Belay only ever ADDS messages; it never rewrites the agent's words.
+   */
+  injectToClient(message: JsonRpcMessage): void {
+    this.streams.clientOut.write(encode(message));
+  }
+
+  /** Reject every in-flight Belay-originated request (shutdown path). */
+  abortBelayRequests(reason: string): void {
+    const pending = [...this.pendingBelayRequests.values()];
+    this.pendingBelayRequests.clear();
+    for (const entry of pending) {
+      clearTimeout(entry.timer);
+      entry.reject(new Error(reason));
+    }
+  }
+
   private handleLine(direction: Direction, rawLine: Buffer): void {
     const raw = rawLine.toString('utf8');
     const message = tryParse(raw);
 
     let held = false;
+    let belay = false;
     if (message !== undefined) {
       if (direction === 'clientToAgent' && classify(message) === 'request') {
         const id = (message as JsonRpcRequest).id;
@@ -230,17 +297,26 @@ export class ProxyCore extends EventEmitter<ProxyCoreEvents> {
       } else if (direction === 'agentToClient' && classify(message) === 'response') {
         const id = (message as { id: JsonRpcId | null }).id;
         if (id !== null) {
-          this.pendingClientRequests.delete(idKey(id));
-          const hold = this.holds.get(idKey(id));
-          if (hold && hold.state === 'waiting') {
-            hold.capture(rawLine, message);
-            held = true;
+          const belayRequest = this.pendingBelayRequests.get(idKey(id));
+          if (belayRequest) {
+            // A response to Belay's own request: consume it, never forward.
+            this.pendingBelayRequests.delete(idKey(id));
+            clearTimeout(belayRequest.timer);
+            belayRequest.resolve(message);
+            belay = true;
+          } else {
+            this.pendingClientRequests.delete(idKey(id));
+            const hold = this.holds.get(idKey(id));
+            if (hold && hold.state === 'waiting') {
+              hold.capture(rawLine, message);
+              held = true;
+            }
           }
         }
       }
     }
 
-    if (!held) {
+    if (!held && !belay) {
       const out = direction === 'clientToAgent' ? this.streams.agentOut : this.streams.clientOut;
       this.writeLine(out, rawLine);
     }
@@ -252,6 +328,7 @@ export class ProxyCore extends EventEmitter<ProxyCoreEvents> {
       raw,
       ...(message !== undefined ? { message } : {}),
       ...(held ? { held: true } : {}),
+      ...(belay ? { belay: true } : {}),
     };
     this.tap.emit('message', event);
   }

@@ -1,0 +1,16 @@
+name = "security"
+
+focus = """
+Injection (SQL, command, path traversal), authentication and authorization bypass,
+secret or credential exposure (hardcoded keys, tokens in logs), unsafe deserialization,
+plaintext or weakly-compared passwords, missing input validation on trust boundaries,
+SSRF, and unsafe use of eval/exec on external data.
+"""
+
+severity_filter = """
+Report a finding ONLY if it is exploitable as written. A theoretical concern that
+requires an already-compromised system is NOT a finding. Do not report style, naming,
+or "consider using" suggestions. Exploitable-as-written issues are critical; a real
+weakness needing one more mistake to become exploitable is a warning.
+If nothing is exploitable, respond exactly: NONE.
+"""
