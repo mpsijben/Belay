@@ -1,5 +1,8 @@
 # Belay configuration. Copy to .belay.toml in your project root.
 # Every value shown is the default; delete anything you don't override.
+#
+# NOTE: at M0 (the current release) Belay is a transparent proxy and does not
+# read this file yet. It takes effect from M1 (eyes + exit review) onward.
 
 # The lead agent is whatever your editor already launches via ACP.
 # Belay does not launch it differently; it wraps it. This key is informational

@@ -5,9 +5,14 @@ not done until its criteria pass in CI against a real recorded ACP session. The 
 deliberate: **prove transparency before adding intelligence.** A supervisor you cannot trust
 to be invisible when idle is a non-starter, so M0 ships nothing but a provably transparent pipe.
 
-## M0 — The glass pipe
+## M0 — The glass pipe ✅ (v0.1.0)
 
 **Goal:** Belay is a byte-transparent ACP proxy. Zero supervision, zero behavior change.
+
+**Status: implemented.** All criteria below are covered by the test suite
+(`test/unit/`, `test/conformance/`); see [development.md](development.md) for how the
+transparency guarantee is tested. Hold points shipped early (tested, unused at M0) as the
+foundation for M1.
 
 - `belay -- <agent>` spawns the agent and proxies stdio in both directions.
 - Every JSON-RPC message forwarded with < 5 ms p95 added latency.
@@ -18,7 +23,7 @@ to be invisible when idle is a non-starter, so M0 ships nothing but a provably t
 **Acceptance:** A recorded Zed↔Claude-Code session replayed through Belay is byte-equivalent
 in agent behavior to the direct session. This is the transparency guarantee, tested.
 
-## M1 — Exit review with one eye
+## M1 — Exit review with one eye (next)
 
 **Goal:** The first real supervision - a single deep eye reviewing complete turns.
 

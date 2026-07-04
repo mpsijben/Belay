@@ -130,38 +130,40 @@ the agent receives). The editor's native permission UI renders all of it; Belay 
 
 ## 3. Repository layout
 
+Files marked ✅ exist as of M0; the rest arrives with the milestone noted.
+
 ```
 belay/
   src/
     proxy/
-      wire.ts            # stdio framing, JSON-RPC codec
-      passthrough.ts     # bidirectional forwarding + tap bus + hold points
-      child.ts           # agent process lifecycle (spawn, pumps, kill-on-exit)
+      wire.ts            # ✅ stdio framing, JSON-RPC codec
+      passthrough.ts     # ✅ bidirectional forwarding + tap bus + hold points
+      child.ts           # ✅ agent process lifecycle (spawn, pumps, kill-on-exit)
     session/
-      model.ts           # turn/session state fold over tap events
-      acp-events.ts      # typed views over ACP notifications
+      model.ts           # M1: turn/session state fold over tap events
+      acp-events.ts      # M1: typed views over ACP notifications
     eyes/
-      scheduler.ts       # event-based check triggers
-      lens.ts            # lens type + registry
+      scheduler.ts       # M2: event-based check triggers
+      lens.ts            # M1: lens type + registry
       providers/
-        api.ts           # direct API eye (anthropic / openai / google)
-        acp.ts           # ACP-agent eye (deep, turn-boundary)
-      dedup.ts           # finding keys, non-actionable filter
+        api.ts           # M2: direct API eye (anthropic / openai / google)
+        acp.ts           # M1: ACP-agent eye (deep, turn-boundary)
+      dedup.ts           # M2: finding keys, non-actionable filter
     intervene/
-      pacer.ts           # cooldown + min-progress batcher (Lion port)
-      ladder.ts          # annotate / exit-review / cancel-correct decisions
-      mechanics.ts       # the ACP choreography for each rung
+      pacer.ts           # M2: cooldown + min-progress batcher (Lion port)
+      ladder.ts          # M2: annotate / exit-review / cancel-correct decisions
+      mechanics.ts       # M1-M2: the ACP choreography for each rung
     policy/
-      gate.ts            # permission interception rules
+      gate.ts            # M3: permission interception rules
     report/
-      log.ts             # JSONL writer
-      summary.ts         # per-turn summary chunk
-    config.ts            # .belay.toml loading + validation
-    cli.ts               # `belay -- <agent command>`
-  lenses/                # built-in lens definitions (data files, not code)
+      log.ts             # ✅ JSONL writer (backs --trace at M0)
+      summary.ts         # M1: per-turn summary chunk
+    config.ts            # M1: .belay.toml loading + validation
+    cli.ts               # ✅ `belay [--trace <file>] -- <agent command>`
+  lenses/                # M1: built-in lens definitions (data files, not code)
   test/
-    conformance/         # replay recorded ACP sessions from real agents
-    unit/
+    conformance/         # ✅ replay recorded ACP sessions (fixture + scripted agent)
+    unit/                # ✅ one test file per implemented module
   docs/
 ```
 

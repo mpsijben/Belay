@@ -85,6 +85,24 @@ ones that prove out graduate into Belay. The battle-tested pieces that port on d
 (intervention pacer, lenses, eye prompts, capability model) are inventoried in
 [docs/from-lion.md](docs/from-lion.md).
 
+## Getting started
+
+Requires Node.js ≥ 20. Point your editor's ACP agent command at Belay and put the real
+agent after `--`:
+
+```sh
+# instead of:  claude-code-acp
+belay -- claude-code-acp
+
+# with a JSONL trace of every wire message:
+belay --trace .belay/trace.jsonl -- claude-code-acp
+```
+
+From a checkout: `npm install && npm run build`, then `node dist/cli.js -- <agent>` (or
+`npx tsx src/cli.ts -- <agent>` straight from source). See
+[docs/development.md](docs/development.md) for the CLI reference, trace format, and test
+suite.
+
 ## Documentation
 
 | Doc | Contents |
@@ -96,11 +114,17 @@ ones that prove out graduate into Belay. The battle-tested pieces that port on d
 | [docs/from-lion.md](docs/from-lion.md) | Exact inventory of what ports from Lion and what stays |
 | [docs/roadmap.md](docs/roadmap.md) | Milestones M0-M4 with acceptance criteria |
 | [docs/risks.md](docs/risks.md) | Honest risk register with mitigations |
+| [docs/development.md](docs/development.md) | Building, testing, CLI reference, trace format |
 
 ## Status
 
-Pre-code. This repository currently contains the full architecture. Implementation starts at
-milestone M0 ("glass pipe"): a provably transparent proxy before a single eye is opened.
+**M0 "the glass pipe" is implemented** (v0.1.0): `belay -- <agent>` is a byte-transparent
+ACP proxy with a tap bus, a `--trace` JSONL session log, correct child lifecycle (stderr
+drained, crashes surfaced to the editor as JSON-RPC errors), and tested hold points as the
+foundation for M1's exit review. Transparency is proven by a conformance suite that replays
+a recorded editor↔agent session through the proxy and asserts byte equivalence — see
+[docs/roadmap.md](docs/roadmap.md) for the acceptance criteria and what comes next (M1:
+exit review with one eye). No supervision is active yet; eyes open at M1.
 
 ## License
 

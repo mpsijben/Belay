@@ -1,0 +1,39 @@
+{
+  "name": "belay",
+  "version": "0.1.0",
+  "description": "Real-time supervision for coding agents. An ACP proxy: your agent climbs; Belay holds the rope.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "belay": "dist/cli.js"
+  },
+  "main": "dist/cli.js",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "keywords": [
+    "acp",
+    "agent-client-protocol",
+    "coding-agents",
+    "supervision",
+    "proxy"
+  ],
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}
